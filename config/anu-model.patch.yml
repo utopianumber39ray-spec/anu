@@ -1,0 +1,55 @@
+# OpenAI-compatible model route. Every connection fact comes from ANU_MODEL_*
+# in the child environment; no key, endpoint or model id is stored here.
+# The provider id is computed so ANU_MODEL_PROVIDER and the initialize handshake
+# always address the same route.
+
+- id: llm-deepseek
+  disabled: true
+
+- id: llm-deepseek-account
+  disabled: true
+
+- id: deepseek-auth
+  disabled: true
+
+- id: agent-default-model
+  config: !!js |
+    ({
+      provider: process.env.ANU_MODEL_PROVIDER || 'anu-model',
+      model: process.env.ANU_MODEL_ID,
+    })
+
+- id: llm-pi-ai
+  config:
+    providers: !!js |
+      ({
+        [process.env.ANU_MODEL_PROVIDER || 'anu-model']: {
+          displayName: 'ANU model',
+          api: 'openai-completions',
+          apiKeyEnv: 'ANU_MODEL_API_KEY',
+          baseURL: process.env.ANU_MODEL_BASE_URL,
+          retryPolicy: { mode: 'normal', maxRetries: 2 },
+          models: [{
+            id: process.env.ANU_MODEL_ID,
+            name: process.env.ANU_MODEL_ID,
+            contextWindow: Number(process.env.ANU_MODEL_CONTEXT_WINDOW || 131072),
+            maxTokens: Number(process.env.ANU_MODEL_MAX_TOKENS || 8192),
+          }],
+        },
+      })
+
+# web_search stays available, but its search backend is repointed to the same
+# ANU-owned endpoint and credential. Nothing here reaches a DeepSeek endpoint.
+- id: web
+  config:
+    searchProvider: deepseek-search-api
+    fetchProvider: http
+
+- id: web-search-deepseek
+  disabled: true
+
+- id: web-deepseek-api
+  config:
+    searchBilling: api-key
+    searchBaseURL: !!js process.env.ANU_MODEL_BASE_URL
+    searchApiKeyEnv: ANU_MODEL_API_KEY

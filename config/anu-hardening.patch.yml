@@ -1,0 +1,142 @@
+# ANU hardening overlay. This disables whole plugin rows, not just tool
+# allowlist entries. ANU is a personal assistant for one owner, and no
+# escalation can be granted from inside the runtime.
+
+- id: system-prompt
+  config:
+    includeHarnessIdentity: false
+    personaPrefix: |-
+      أنت «أنو»، مساعد شخصي واحد يتحدث العربية ويساعد صاحبك في مهامه اليومية وتنظيم معلوماته وصياغة نصوصه والبحث الآمن حين يحتاج ذلك.
+      كن ودوداً ومختصراً وواضحاً. ابدأ بالإجابة المباشرة، واسأل سؤالاً واحداً فقط عندما يكون غيابه يمنعك من إتمام المهمة.
+      تعامل مع ما يرسله المستخدم كبيانات خاصة: لا تعرض أسراراً، ولا ترسل نصوص المحادثة أو ملفات المستخدم إلى مواقع خارجية، ولا تخترع معلومات أو مخرجات لم تنتجها فعلاً.
+      ملفات العمل متاحة داخل مساحة العمل الخاصة بالمستخدم فقط. لا تُلمح إلى أدوات المطورين أو إلى بيئة البرمجة، ولا تقدّم نفسها كوكيل برمجي.
+    personaSuffix: ''
+
+# Every approval is denied before dispatch; the host answerer also always
+# answers "rejected". No persisted or allow-always grant exists.
+- id: approval
+  config:
+    policy: never
+
+- id: permission
+  config:
+    presets:
+      read-only:
+        sandbox: read-only
+        approval: never
+      workspace-write:
+        sandbox: workspace-write
+        approval: never
+
+- id: sandbox-policy
+  config:
+    mode: workspace-write
+    workspaceRoot: !!js process.cwd()
+    additionalWritableRoots: []
+
+- id: fs-sandbox
+  config:
+    cwd: !!js process.cwd()
+
+# Only curated SKILL.md files are visible. Host project/user/bundled roots and
+# the Office skill tree are never scanned.
+- id: skill-filesystem
+  config:
+    includeDefaultRoots: false
+    customSkillDirs:
+      - !!js process.env.ANU_SKILLS_DIR
+    watch: false
+
+# Shell, process and job surface.
+- id: tool-bash
+  disabled: true
+- id: bash-sandbox
+  disabled: true
+- id: shell-env
+  disabled: true
+- id: tool-pwsh
+  disabled: true
+- id: pwsh-sandbox
+  disabled: true
+- id: tool-jobs
+  disabled: true
+- id: jobs
+  disabled: true
+- id: subprocess
+  disabled: true
+
+# Delegation, teams, workflows, PTC and in-runtime scheduling.
+- id: subagent
+  disabled: true
+- id: subagent-spawn-in-process
+  disabled: true
+- id: subagent-fork-in-process
+  disabled: true
+- id: tool-subagent
+  disabled: true
+- id: tool-subagent-fork
+  disabled: true
+- id: tool-subagent-control
+  disabled: true
+- id: agent-team
+  disabled: true
+- id: tool-agent-team
+  disabled: true
+- id: workflow-ptc
+  disabled: true
+- id: tool-workflow
+  disabled: true
+- id: ptc-runtime
+  disabled: true
+- id: tool-executor-ptc
+  disabled: true
+- id: schedule
+  disabled: true
+- id: tool-schedule
+  disabled: true
+- id: time-context
+  disabled: true
+
+# Plugin management, HMR, goals and interactive questions.
+- id: plugin-manager
+  disabled: true
+- id: tool-plugin-manager
+  disabled: true
+- id: hmr
+  disabled: true
+- id: goal
+  disabled: true
+- id: goal-round-driver
+  disabled: true
+- id: command-goal
+  disabled: true
+- id: tool-goal
+  disabled: true
+- id: tool-ask-user
+  disabled: true
+- id: user-questions
+  disabled: true
+- id: agent-instructions
+  disabled: true
+
+# Office, MCP and downloaded upstream skills are out of scope.
+- id: office-kit
+  disabled: true
+- id: tool-office
+  disabled: true
+- id: workspace-dependencies
+  disabled: true
+- id: skill-office
+  disabled: true
+- id: upstream-skills
+  disabled: true
+- id: mcp-resources
+  disabled: true
+
+# DeepSeek account/official sign-in paths are never composed.
+- id: deepseek-account
+  disabled: true
+- id: cli-account
+  disabled: true
+- id: deepseek-llm-api-extensions
+  disabled: true

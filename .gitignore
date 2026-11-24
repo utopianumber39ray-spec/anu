@@ -1,0 +1,10 @@
+node_modules/
+dist/
+data/
+.env
+.env.*
+!.env.example
+.unlazy/
+.unlazy-hook-state.json
+*.log
+.DS_Store

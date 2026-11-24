@@ -1,0 +1,27 @@
+{
+  "name": "anu",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.9.0"
+  },
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=.env src/index.ts",
+    "start": "node --env-file-if-exists=.env dist/src/index.js",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "tsx --test tests/*.test.ts",
+    "verify": "npm run typecheck && npm test && npm run build && node scripts/verify-scope.mjs && node -e \"console.log('ANU_VERIFY_OK')\"",
+    "smoke:dsh": "tsx --env-file-if-exists=.env scripts/smoke-dsh.ts",
+    "telegram:webhook": "tsx --env-file-if-exists=.env scripts/telegram-webhook.ts"
+  },
+  "dependencies": {
+    "fastify": "^5.6.2"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3"
+  }
+}
