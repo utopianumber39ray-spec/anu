@@ -20,7 +20,7 @@ for (const file of files) {
   if (forbidden.test(source)) throw new Error(`out-of-scope legacy reference in ${file}`)
 }
 const contracts = read('src/contracts.ts')
-if (!/readonly name: 'dsh'/.test(contracts)) throw new Error('DSH is not the sole AgentRuntime name')
+if (!/readonly name: 'hermes'/.test(contracts)) throw new Error('Hermes is not the sole AgentRuntime name')
 if (!/registerTelegramWebhook/.test(read('src/app.ts'))) throw new Error('Telegram webhook is not composed')
 if (/registerTelegramWebhook[\s\S]*registerTelegramWebhook/.test(read('src/app.ts').replace('registerTelegramWebhook', ''))) {
   throw new Error('unexpected duplicate webhook registration')

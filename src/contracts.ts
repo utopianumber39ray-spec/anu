@@ -114,7 +114,7 @@ export interface AgentRunResult {
 }
 
 export interface AgentRuntime {
-  readonly name: 'dsh';
+  readonly name: 'hermes';
   run(request: AgentRunRequest, signal?: AbortSignal): Promise<AgentRunResult>;
   close(): Promise<void>;
 }

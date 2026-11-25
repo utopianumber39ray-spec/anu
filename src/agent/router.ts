@@ -1,61 +1,57 @@
-import { mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync } from 'node:fs'
 import { isAbsolute, resolve } from 'node:path'
 import type { AgentRunRequest, AgentRunResult, AgentRuntime } from '../contracts.js'
-import { createDshRuntime, modelRouteFromEnv, type DshRuntime } from './runtime.js'
-import { DEFAULT_DSH_REPO, PROJECT_ROOT, resolveDshLaunchDescriptor } from './launch.js'
+import { HermesRuntime, type HermesRuntimeOptions } from './hermes.js'
 
-export interface DshRuntimeRouterOptions {
-  readonly dshHomeRoot: string
-  readonly repoRoot?: string
-  readonly configDir?: string
+export interface HermesRouterOptions {
+  readonly hermesHomeRoot: string
   readonly skillsDir?: string
-  readonly preferSource?: boolean
+  readonly hermesBin?: string
   readonly env?: NodeJS.ProcessEnv
-  readonly initializeTimeoutMs?: number
-  readonly runTimeoutMs?: number
+  readonly timeoutMs?: number
 }
 
-/**
- * Routes serial ANU runs to the sole DSH engine. DSH_HOME persists per user;
- * each run receives its own workspace, session and subprocess. No alternative
- * engine or synthetic answer path exists here.
- */
-export class DshRuntimeRouter implements AgentRuntime {
-  readonly name = 'dsh' as const
-  private readonly options: DshRuntimeRouterOptions
-  private readonly dshHomeRoot: string
+/** Serial router: one Hermes process per run, persistent home per user. */
+export class HermesRouter implements AgentRuntime {
+  readonly name = 'hermes' as const
+  private readonly options: HermesRouterOptions
+  private readonly hermesHomeRoot: string
   private readonly env: NodeJS.ProcessEnv
-  private active: DshRuntime | undefined
+  private active: HermesRuntime | undefined
   private closed = false
 
-  constructor(options: DshRuntimeRouterOptions) {
-    if (!isAbsolute(options.dshHomeRoot)) throw new Error('ANU_DSH_HOME_ROOT must resolve to an absolute path')
+  constructor(options: HermesRouterOptions) {
+    if (!isAbsolute(options.hermesHomeRoot)) throw new Error('ANU_HERMES_HOME_ROOT must be absolute')
+    const bin = options.hermesBin ?? '/home/ai/.local/bin/hermes'
+    if (!existsSync(bin)) throw new Error(`Hermes executable is missing: ${bin}`)
+    const env = options.env ?? process.env
+    for (const key of ['ANU_MODEL_ID', 'ANU_MODEL_BASE_URL', 'ANU_MODEL_API_KEY'] as const) {
+      if (!env[key]) throw new Error(`${key} is required to start Hermes`)
+    }
     this.options = options
-    this.dshHomeRoot = resolve(options.dshHomeRoot)
-    this.env = options.env ?? process.env
-    // Fail before opening Telegram if the only model route or DSH entry is absent.
-    modelRouteFromEnv(this.env)
-    resolveDshLaunchDescriptor(options.repoRoot ?? DEFAULT_DSH_REPO, options.preferSource ?? false)
-    mkdirSync(this.dshHomeRoot, { recursive: true })
+    this.hermesHomeRoot = resolve(options.hermesHomeRoot)
+    this.env = env
+    mkdirSync(this.hermesHomeRoot, { recursive: true })
   }
 
   async run(request: AgentRunRequest, signal?: AbortSignal): Promise<AgentRunResult> {
-    if (this.closed) throw new Error('DSH runtime router is closed')
-    if (this.active !== undefined) throw new Error('ANU worker must run DSH serially')
-    const dshHome = resolve(this.dshHomeRoot, request.userId)
-    if (!dshHome.startsWith(`${this.dshHomeRoot}/`)) throw new Error('INVALID_DSH_HOME')
-    mkdirSync(dshHome, { recursive: true })
-    const runtime = createDshRuntime({
-      dshHome,
+    if (this.closed) throw new Error('Hermes router is closed')
+    if (this.active !== undefined) throw new Error('ANU worker must run Hermes serially')
+    const hermesHome = resolve(this.hermesHomeRoot, request.userId)
+    if (!hermesHome.startsWith(`${this.hermesHomeRoot}/`)) throw new Error('INVALID_HERMES_HOME')
+    const runtimeOptions: HermesRuntimeOptions = {
       workspace: request.workspace,
+      hermesHome,
+      skillsDir: this.options.skillsDir ?? resolve(process.cwd(), 'skills'),
+      hermesBin: this.options.hermesBin ?? '/home/ai/.local/bin/hermes',
+      model: this.env.ANU_MODEL_ID!,
+      baseUrl: this.env.ANU_MODEL_BASE_URL!,
+      apiKey: this.env.ANU_MODEL_API_KEY!,
+      provider: 'custom',
       env: this.env,
-      repoRoot: this.options.repoRoot ?? DEFAULT_DSH_REPO,
-      configDir: this.options.configDir ?? resolve(PROJECT_ROOT, 'config'),
-      skillsDir: this.options.skillsDir ?? resolve(PROJECT_ROOT, 'skills'),
-      preferSource: this.options.preferSource ?? false,
-      ...this.options.initializeTimeoutMs === undefined ? {} : { initializeTimeoutMs: this.options.initializeTimeoutMs },
-      ...this.options.runTimeoutMs === undefined ? {} : { runTimeoutMs: this.options.runTimeoutMs },
-    })
+      ...this.options.timeoutMs === undefined ? {} : { timeoutMs: this.options.timeoutMs },
+    }
+    const runtime = new HermesRuntime(runtimeOptions)
     this.active = runtime
     try {
       return await runtime.run(request, signal)

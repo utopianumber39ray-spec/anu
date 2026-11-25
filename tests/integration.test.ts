@@ -32,7 +32,7 @@ function t(name: string, fn: () => Promise<void> | void): void {
 }
 
 class FakeRuntime implements AgentRuntime {
-  readonly name = 'dsh' as const;
+  readonly name = 'hermes' as const;
   readonly requests: AgentRunRequest[] = [];
   handler: (request: AgentRunRequest) => Promise<AgentRunResult> = async request => ({
     text: `رد: ${request.text}`,
@@ -104,7 +104,7 @@ async function waitFor(condition: () => boolean, label: string): Promise<void> {
   }
 }
 
-t('webhook is secret-protected, does not await DSH, and deduplicates before a second run', async () => {
+t('webhook is secret-protected, does not await Hermes, and deduplicates before a second run', async () => {
   let finish: ((result: AgentRunResult) => void) | undefined;
   const runtime = new FakeRuntime();
   runtime.handler = () => new Promise(resolve => { finish = resolve; });
@@ -117,7 +117,7 @@ t('webhook is secret-protected, does not await DSH, and deduplicates before a se
     const accepted = await inject(application, rawMessage(1001, '9007199254740993', 'سري'));
     assert.equal(accepted.statusCode, 200);
     assert.deepEqual(accepted.json(), { ok: true, duplicate: false });
-    await waitFor(() => runtime.requests.length === 1, 'DSH claim');
+    await waitFor(() => runtime.requests.length === 1, 'Hermes claim');
     assert.equal(telegram.calls.length, 0, 'model answer cannot precede model completion');
 
     const duplicate = await inject(application, rawMessage(1001, '9007199254740993', 'سري'));
@@ -126,8 +126,8 @@ t('webhook is secret-protected, does not await DSH, and deduplicates before a se
     assert.equal(runtime.requests.length, 1);
 
     assert.ok(finish);
-    finish({ text: 'إجابة DSH الحقيقية', artifacts: [] });
-    await waitFor(() => telegram.calls.some(call => call.payload['text'] === 'إجابة DSH الحقيقية'), 'answer delivery');
+    finish({ text: 'إجابة Hermes الحقيقية', artifacts: [] });
+    await waitFor(() => telegram.calls.some(call => call.payload['text'] === 'إجابة Hermes الحقيقية'), 'answer delivery');
     assert.equal(application.store.counts().users, 1);
     assert.equal(application.store.counts().updates, 1);
     const saved = application.store.db.prepare("SELECT status FROM agent_runs").get();
@@ -236,7 +236,7 @@ t('model failure is recorded honestly and produces no fabricated agent answer', 
   }
 });
 
-t('sponsor failure cannot invalidate or replace a completed DSH answer', async () => {
+t('sponsor failure cannot invalidate or replace a completed Hermes answer', async () => {
   const sponsor: SponsorProvider = { next: async () => { throw new Error('advertiser unavailable'); } };
   const { application, telegram } = await fixture({ sponsor });
   try {

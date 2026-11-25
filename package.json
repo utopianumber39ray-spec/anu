@@ -13,7 +13,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "tsx --test tests/*.test.ts",
     "verify": "npm run typecheck && npm test && npm run build && node scripts/verify-scope.mjs && node -e \"console.log('ANU_VERIFY_OK')\"",
-    "smoke:dsh": "tsx --env-file-if-exists=.env scripts/smoke-dsh.ts",
+    "smoke:hermes": "tsx --env-file-if-exists=.env scripts/smoke-hermes.ts",
     "telegram:webhook": "tsx --env-file-if-exists=.env scripts/telegram-webhook.ts"
   },
   "dependencies": {

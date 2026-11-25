@@ -68,7 +68,7 @@ export function registerTelegramWebhook(
         if (!isRecord(result) || typeof result['duplicate'] !== 'boolean') {
           return reply.code(503).send({ ok: false, error: 'storage-unavailable' });
         }
-        // Never wait for the agent here: acknowledgement is independent of DSH.
+        // Never wait for the agent here: acknowledgement is independent of Hermes.
         return reply.code(200).send({ ok: true, duplicate: result['duplicate'] });
       },
     );

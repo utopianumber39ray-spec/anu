@@ -1,5 +1,5 @@
 /**
- * Collect only files the current DSH run created in the user's workspace.
+ * Collect only files the current Hermes run created in the user's workspace.
  * Incoming attachments are inputs, never outputs; symlinks and paths outside
  * the workspace are never followed or returned.
  */
@@ -7,7 +7,6 @@
 import { lstatSync, readdirSync, realpathSync, statSync } from 'node:fs'
 import { isAbsolute, join, relative, resolve } from 'node:path'
 import type { AgentArtifact } from '../contracts.js'
-import { DshProtocolError } from './protocol.js'
 
 export interface CollectArtifactsOptions {
   readonly workspace: string
@@ -43,14 +42,14 @@ function mimeTypeOf(name: string): string {
 
 /** Reject a symlinked or non-directory workspace root outright. */
 export function assertPlainWorkspace(workspace: string): string {
-  if (!isAbsolute(workspace)) throw new DshProtocolError(`workspace must be absolute: ${workspace}`)
+  if (!isAbsolute(workspace)) throw new Error(`workspace must be absolute: ${workspace}`)
   const root = resolve(workspace)
   const stat = lstatSync(root)
   if (stat.isSymbolicLink() || !stat.isDirectory()) {
-    throw new DshProtocolError('workspace must be a real directory, not a symlink')
+    throw new Error('workspace must be a real directory, not a symlink')
   }
   if (realpathSync(root) !== root) {
-    throw new DshProtocolError('workspace realpath differs from its declared path')
+    throw new Error('workspace realpath differs from its declared path')
   }
   return root
 }
@@ -85,11 +84,11 @@ export function collectWorkspaceArtifacts(options: CollectArtifactsOptions): Age
       if (excluded.has(resolve(fullPath))) continue
       if (stat.mtimeMs < options.startedAtMs - 1000) continue
       if (stat.size > maxBytesPerFile) {
-        throw new DshProtocolError(`workspace output ${entry.name} exceeds ${maxBytesPerFile} bytes`)
+        throw new Error(`workspace output ${entry.name} exceeds ${maxBytesPerFile} bytes`)
       }
       total += stat.size
       if (found.length >= maxFiles || total > maxTotalBytes) {
-        throw new DshProtocolError('workspace output limit exceeded (file count or total bytes)')
+        throw new Error('workspace output limit exceeded (file count or total bytes)')
       }
       found.push({
         name: relative(root, fullPath).split('\\').join('/'),
