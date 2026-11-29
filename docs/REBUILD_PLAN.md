@@ -2,12 +2,11 @@
 
 > هذه خطة products/engineering، وليست ادعاءً بأن المراحل نُفذت. الحالة الحالية موثقة في [README.md](/home/ai/t3project/anu/README.md) و[PLAN.md](/home/ai/t3project/anu/PLAN.md).
 
-## مراجع Instinct المستخدمة
+## مرجع Instinct المستخدم
 
 - `/home/ai/aa/open-instinct` @ `2e5e71b72622d1262e212da7deb0e785bd95facd` — Open Instinct مفتوح المصدر.
-- `/home/ai/aa/instinct-architecture` @ `29961c83ca3f2bbad146999c952ffdc0c7790013` — لقطة معمارية وأمنية من بيئة Instinct.
 
-Instinct الرسمي (Spear Street Technology) مغلق المصدر؛ المرجعان أعلاه عامان. المقارنة مبنية عليهما وعلى [INSTINCT.md](/home/ai/aa/open-instinct/docs/research/INSTINCT.md).
+Instinct الرسمي (Spear Street Technology) مغلق المصدر. المقارنة مبنية على هذا المستودع وعلى [INSTINCT.md](/home/ai/aa/open-instinct/docs/research/INSTINCT.md).
 
 ## القرار المنتجي الأول: مساعد واحد لا قائمة بوتات
 
